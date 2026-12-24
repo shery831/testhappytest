@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elsie 生日快樂</title>
+<style>
+:root{--paper:#FFFCF6;--ink:#3E3A39;--aqua:#85CED1;--white:#fff;color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:8px}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.8 "Microsoft JhengHei","微軟正黑體","PingFang TC",sans-serif;padding-bottom:140px}
+main{max-width:520px;margin:auto;padding:0 16px}
+button,.btn{font:inherit;color:var(--ink);background:var(--white);border:3px solid var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+button[aria-pressed=true],.btn{background:var(--aqua)}
+:focus-visible,.btn:focus-within{outline:3px dashed var(--ink);outline-offset:3px}
+header{text-align:center;padding:12px 0}
+svg{max-width:100%;height:auto}
+h1{font-size:2.1rem;margin:4px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.card{background:var(--white);border:3px solid var(--ink);border-radius:26px;margin:12px 0;overflow:hidden}
+.card>button{width:100%;border:0;border-radius:0;display:flex;align-items:center;gap:12px;text-align:left;padding:14px}
+.card>button[aria-pressed=true]{background:var(--aqua)}
+.card i{font-style:normal;flex:none;width:44px;height:44px;border:3px solid var(--ink);border-radius:50%;background:var(--white);display:grid;place-items:center}
+.card small{display:block;font-size:.8rem}
+.lyrics{white-space:pre-wrap;text-align:center;padding:14px;border-top:3px solid var(--ink);max-height:50vh;overflow:auto}
+.load{border:3px dashed var(--ink);border-radius:26px;padding:16px;text-align:center;margin-top:20px}
+.load .btn,.load button{display:inline-block;margin:4px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+#player{position:fixed;left:10px;right:10px;bottom:10px;max-width:500px;margin:auto;background:var(--white);border:3px solid var(--ink);border-radius:26px;padding:10px 14px}
+#player[hidden]{display:none}
+audio,iframe{width:100%;display:block;border:0}iframe{height:80px;border-radius:14px}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 320 230" width="360" role="img" aria-label="戴耳機的小星星和生日蛋糕" fill="#fff" stroke="#3E3A39" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#85CED1" d="M22 196Q60 176 120 190T298 188Q306 214 250 216H60Q20 216 22 196Z"/>
+<path d="M95 52l18 34 39 5-29 27 8 39-36-19-35 20 6-40-30-27 40-6z"/>
+<path fill="none" d="M57 108Q48 42 96 40t42 65"/>
+<rect fill="#85CED1" x="47" y="98" width="17" height="30" rx="8"/><rect fill="#85CED1" x="128" y="96" width="17" height="30" rx="8"/>
+<path fill="none" d="M80 103q5-6 10 0M106 102q5-6 10 0M90 117q9 10 18-1"/>
+<rect x="180" y="135" width="100" height="55" rx="12"/>
+<path fill="#85CED1" d="M180 150q12 18 25 0 12 18 25 0 12 18 25 0 12 18 25 0v-5q0-10-12-10h-76q-12 0-12 10z"/>
+<path fill="none" d="M205 135v-25M230 135v-32M255 135v-25"/>
+<path fill="#85CED1" d="M205 88q10 14 0 16-10-2 0-16M230 81q10 14 0 16-10-2 0-16M255 88q10 14 0 16-10-2 0-16"/>
+<path fill="none" d="M171 68V40l24-6v27M269 45l8-12M285 60l13-5M28 58l-10-9"/>
+<ellipse cx="164" cy="69" rx="8" ry="6"/><ellipse cx="188" cy="62" rx="8" ry="6"/>
+</svg>
+<h1>Elsie 生日快樂</h1>
+<div>點一個風格，讓歌聲陪妳吹蠟燭</div>
+</header>
+<div class="tabs" id="tabs">
+<button data-tab="0">自帶光芒的冒險</button>
+<button data-tab="1">風格test</button>
+</div>
+<section id="list" aria-live="polite"></section>
+<details class="load" id="load"><summary>沒有聲音？點這裡選歌曲（也能製作送禮版）</summary>
+<div>先下載雲端的「網站」資料夾並解壓縮，再選取裡面的歌曲。</div>
+<label class="btn">選整個資料夾<input type="file" class="pick" webkitdirectory multiple></label>
+<label class="btn">選歌曲檔<input type="file" class="pick" multiple accept="audio/*,.mp3"></label>
+<div><button id="save" hidden>下載送禮版</button></div><div id="msg" role="status"></div></details>
+</main>
+<div id="player" hidden><div id="now"></div><audio id="audio" controls></audio><div id="drive"></div></div>
+<script id="data" type="application/json">{}</script>
+<script>
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const $=s=>document.querySelector(s), audio=$('#audio'), DATA=JSON.parse($('#data').textContent), picked={}, urls={};
+const LYRICS=`2019年12月的埃及
+吉普車衝進漫天黃沙裡
+尖叫狂歡笑聲響起
+進古墓前還得噴聖水才安心
+
+四處尋找帥哥的身影
+打開天線接收外星訊息
+沒想到疫情讓世界安靜
+幾個月後我們又相聚
+密室逃脫翻箱倒櫃找線索
+尖叫歡笑再添新的傳說
+
+Elsie 你總讓平凡日子閃閃發亮
+有你在的地方 歡樂永不打烊
+行動力滿分 總帶來意外驚喜
+走到哪裡都散發耀眼光芒
+珍惜身邊朋友 給人滿滿力量
+謝謝有你 讓友情一路芬芳
+
+線上解謎慶生到白爛貓展
+見面次數越來越頻繁
+第一次到你家就忍不住讚嘆
+整齊舒適根本像夢幻旅館
+KTV、電影輪番上場
+奶茶評比、小當家廚藝開戰
+平凡日子因為有你陪伴
+每段回憶都值得珍藏
+
+Elsie 你總讓平凡日子閃閃發亮
+有你在的地方 歡樂永不打烊
+行動力滿分 總帶來意外驚喜
+走到哪裡都散發耀眼光芒
+珍惜身邊朋友 給人滿滿力量
+謝謝有你 讓友情一路芬芳
+
+友情不只留在照片裡珍藏
+還要一起走向未知的遠方
+今天是屬於你的美好時光
+祝你生日快樂幸福滿滿當當
+未來還有無數冒險等著闖
+每個精彩時刻都有你在身旁
+
+Elsie 你總讓平凡日子閃閃發亮
+有你在的地方歡樂永不打烊
+繼續尋找帥哥 接收外星訊號
+把每個平凡日子都變成寶藏
+
+不管世界如何變換模樣
+Elsie 生日快樂 幸福永遠滿檔
+我們還要一起瘋狂
+一路笑到白髮蒼蒼`;
+const LYRICS2=`2019年12月的埃及
+elsie陪我坐在吉普車裡
+四個人闖進滿天黃沙裡尖叫狂喜
+進千年墳墓前先噴聖水才安心
+儀式感拉滿
+我們四處找帥哥身影
+天線打開接受宇宙的外星訊號
+滿天風沙笑聲響
+每個朝夕
+
+elsie 你是照進我生命的陽光
+有你在的地方歡樂永遠不打烊
+行動力滿分把平凡變成驚喜
+最棒的你走到哪裡都自帶光芒
+珍惜誇讚著身邊每一個朋友
+謝謝你 一路給我溫暖的力量
+溫暖溫暖的力量
+
+千年古蹟刻著神秘的過往
+我們牽著手穿過歲月的長廊
+你總是用滿滿正能量帶動全場
+再累的旅程只要看著你的臉龐
+恐懼和害怕全都隨風被遺忘
+有你的冒險才是真正的童話
+
+elsie 你是照進我生命的陽光
+有你在的地方歡樂永遠不打烊
+行動力滿分把平凡變成驚喜
+最棒的你走到哪裡都自帶光芒
+珍惜誇讚著身邊每一個朋友
+謝謝你 一路給我溫暖的力量
+溫暖溫暖的力量
+
+友情不止留在泛黃的照片上
+還要陪著彼此走向未知遠方
+今天是專屬於你的大日子
+祝你生日快樂幸福天天滿檔
+願未來的每天瘋狂冒險
+都有你笑著在我身旁
+
+elsie 你是照進我生命的陽光
+有你在的地方歡樂永遠不打烊
+行動力滿分把平凡變成驚喜
+最棒的你走到哪裡都自帶光芒
+珍惜誇讚著身邊每一個朋友
+謝謝你 一路給我溫暖的力量
+溫暖溫暖的力量
+
+繼續去尋找帥哥 捕抓外星訊號
+不管世界怎麼變換時光怎麼老
+elsie 生日快樂
+我們要一路笑到白髮蒼蒼`;
+const S=(c,file,id,title,lyrics)=>({c,file,id,title:title||file.replace(/\.mp3$/i,''),lyrics});
+const songs=[
+S(0,'定版.mp3','1uxRmB-JHgPAW0tbAC0la9kC9nPfLDCmd','',LYRICS),
+S(0,'搖滾版.mp3','1pooFGxmypXgLNKcbsjK_RS5-ppH-rmWJ','',LYRICS2),
+S(0,'英文演唱版.mp3','1726GZnWYSAaqLsm7Dr6_ctKCvXWHxF5D','',LYRICS),
+S(0,'爵士版.mp3','1zPOhWTaxl64Bi2gS_ZyonAi4NqGh3kTW','',LYRICS),
+S(0,'話多搖滾版.MP3','1nzqU3sm-_30EQv-BydEyK9caEloEvzcE','',LYRICS),
+S(0,'奇怪live版.mp3','1qbsu-1WaTwGlZpsvnuvBtwA1AQ2Q_Q81','',LYRICS2),
+S(1,'華語流行.MP3','10zFji-6GzWfVBKPCyU3YC6C1Z4e5ky9-'),
+S(1,'華語流行歌曲.MP3','1w-dTl5ZooTw7HczWQQS08K0gd5f4BmKz'),
+S(1,'華語抒情（情歌）歌曲.MP3','1wZyWk1orgyZfiXcucNuvIzxep1zZWdA8'),
+S(1,'英文流行（英文演唱）歌曲.MP3','1VzWLSniU0cEfb7LjT5Ylyf0W0HGoG9A_'),
+S(1,'民謠歌曲.MP3','1VTdhXuHPMSbl80IEhL_bpEs_kfNo-PlI'),
+S(1,'原聲吉他歌曲.MP3','1oYExC6n9tKLYqY45RDFRRDh0Sa_tVJQp'),
+S(1,'爵士歌曲.MP3','1OgEdb_Lg_aLy9bYNab3f63ySGLbYKKcy'),
+S(1,'搖滾歌曲.MP3','1rqeun3Dz5CV0bLW-2G_uES7e2hREz-xn'),
+S(1,'電子舞曲.MP3','1MnI658pGOdwtUKbJgoMPtSx_8PmFUH8w'),
+S(1,'RAP版.MP3','1FCUpKBjYiMOp4PjWTp8XHaYiE_w3dLOs')];
+let tab=0,cur=null;
+function el(tag,text,parent){const e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function render(){
+  document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab));
+  const list=$('#list'),top=list.querySelector('.lyrics')?.scrollTop;list.textContent='';
+  songs.filter(s=>s.c===tab).forEach(s=>{
+    const card=el('div','',list);card.className='card';
+    const b=el('button','',card),on=s===cur;b.setAttribute('aria-pressed',on);
+    el('i',on&&!audio.paused?'❚❚':'▶',b);el('span',s.title,b);
+    b.onclick=()=>play(s);
+    if(on&&tab===0){const l=el('div',s.lyrics||'這首歌還沒有歌詞',card);l.className='lyrics';l.scrollTop=top||0}
+  });
+}
+let queue=[];
+function next(){
+  const src=queue.shift();
+  if(src){audio.src=src;audio.play().catch(()=>{});return}
+  audio.hidden=true;$('#load').open=true;
+  $('#now').textContent=cur.title+'：請按下方播放鍵。若仍沒聲音，請到頁面下方選歌曲檔';
+  const d=$('#drive');d.textContent='';
+  const f=el('iframe','',d);f.allow='autoplay';f.title=cur.title;f.src='https://drive.google.com/file/d/'+cur.id+'/preview';
+}
+function play(s,reload){
+  if(s===cur&&!reload&&!audio.hidden){audio.paused?audio.play().catch(()=>{}):audio.pause();return}
+  cur=s;$('#drive').textContent='';audio.hidden=false;$('#player').hidden=false;
+  $('#now').textContent='正在播放：'+s.title;
+  const own=DATA[s.file]||urls[s.file];
+  queue=own?[own]:[(s.c?'風格test':'自帶光芒的冒險')+'/'+encodeURIComponent(s.file),'https://drive.usercontent.google.com/download?export=download&id='+s.id];
+  next();render();
+}
+audio.onerror=()=>{next();render()};
+audio.onplay=audio.onpause=render;
+document.querySelectorAll('.pick').forEach(i=>i.onchange=()=>{
+  for(const f of i.files){const s=songs.find(s=>s.file.toLowerCase()===f.name.toLowerCase());if(s){picked[s.file]=f;urls[s.file]=URL.createObjectURL(f)}}
+  const n=Object.keys(picked).length;$('#msg').textContent=`已對到 ${n}／${songs.length} 首`;$('#save').hidden=!n;i.value='';if(cur&&urls[cur.file])play(cur,true);
+});
+$('#save').onclick=async()=>{
+  $('#msg').textContent='打包中，請稍候…';
+  try{
+    const out={...DATA};
+    for(const[k,f]of Object.entries(picked))out[k]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+    const html=SRC.replace(/(<script id="data" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+JSON.stringify(out)+b);
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='Elsie生日快樂.html';a.click();
+    $('#msg').textContent=`送禮版已下載，內含 ${Object.keys(out).length} 首歌`;
+  }catch{$('#msg').textContent='打包失敗，請關閉其他分頁後再試一次'}
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;render();$('#tabs').scrollIntoView()});
+render();
+</script>
+</body>
+</html>
